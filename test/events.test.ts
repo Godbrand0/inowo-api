@@ -147,6 +147,13 @@ describe("error responses", () => {
     expect(res.status).toBe(404);
   });
 
+  it("rejects a non-numeric ticketId with 400 before calling the contract", async () => {
+    const res = await request(app).get("/api/events/0/tickets/abc");
+
+    expect(res.status).toBe(400);
+    expect(simulateContractCall).not.toHaveBeenCalled();
+  });
+
   it("returns 404 for a missing ticket", async () => {
     mockCalls({
       get_ticket: () => {
@@ -295,6 +302,13 @@ describe("GET /api/events/:id/payouts", () => {
 });
 
 describe("GET /api/events/:id/budget-lines", () => {
+  it("rejects a non-numeric id with 400 before calling the contract", async () => {
+    const res = await request(app).get("/api/events/abc/budget-lines");
+
+    expect(res.status).toBe(400);
+    expect(simulateContractCall).not.toHaveBeenCalled();
+  });
+
   it("lists budget lines with ids, string amounts, and purposes", async () => {
     const lines = [
       { recipient: "GVENUE", amount: 400_000_000n, purpose: "Venue hire", released: 400_000_000n },
