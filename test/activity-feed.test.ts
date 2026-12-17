@@ -137,6 +137,13 @@ describe("GET /api/activity", () => {
     expect(getIndexerDb).not.toHaveBeenCalled();
   });
 
+  it("400s for a negative offset", async () => {
+    const res = await request(app).get("/api/activity?offset=-1");
+
+    expect(res.status).toBe(400);
+    expect(getIndexerDb).not.toHaveBeenCalled();
+  });
+
   it("ignores event types the feed doesn't cover, e.g. ticket_redeemed", async () => {
     indexerDb.applyPage([fixtures.ticketRedeemed({ id: "k1" })], "c", 1000);
 
