@@ -41,6 +41,24 @@ describe("GET /api/stats", () => {
     });
   });
 
+  it("never 500s when the indexer db is empty (freshly initialized, no events processed)", async () => {
+    // A freshly-opened in-memory db with no applyPage calls should return
+    // all-zero totals rather than throwing or returning a 500.
+    simulateContractCall.mockResolvedValue(0);
+    // indexerDb is already a fresh :memory: db with no rows (set up in beforeEach)
+
+    const res = await request(app).get("/api/stats");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      total_events: 0,
+      total_sponsored: "0",
+      total_ticket_sales: "0",
+      total_released: "0",
+      total_refunded: "0",
+    });
+  });
+
   it("takes total_events from the contract's event_count, not the indexer", async () => {
     simulateContractCall.mockResolvedValue(7);
 

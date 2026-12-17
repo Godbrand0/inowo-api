@@ -355,6 +355,24 @@ describe("GET /api/events/:id/budget-lines", () => {
     ]);
   });
 
+  it("returns lines in ascending id order", async () => {
+    const lines = [
+      { recipient: "GVENUE", amount: 400_000_000n, purpose: "Venue hire", released: 0n },
+      { recipient: "GCATERER", amount: 210_000_000n, purpose: "Catering", released: 0n },
+      { recipient: "GAVCREW", amount: 100_000_000n, purpose: "AV crew", released: 0n },
+    ];
+    mockCalls({
+      budget_line_count: () => 3,
+      get_budget_line: () => lines.shift(),
+    });
+
+    const res = await request(app).get("/api/events/1/budget-lines");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(3);
+    expect(res.body.map((l: { id: number }) => l.id)).toEqual([0, 1, 2]);
+  });
+
   it("returns 404 for a missing event", async () => {
     mockCalls({
       budget_line_count: () => {

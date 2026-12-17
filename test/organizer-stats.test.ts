@@ -84,6 +84,16 @@ describe("GET /api/addresses/:address/organizer-events", () => {
     expect(simulateContractCall).not.toHaveBeenCalled();
   });
 
+  it("400s for an address of the correct length but an invalid checksum", async () => {
+    // Same length as a valid G... key (56 chars) but the last character is
+    // wrong, so the base32 checksum fails even though it looks plausible.
+    const badChecksum = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHZ";
+    const res = await request(app).get(`/api/addresses/${badChecksum}/organizer-events`);
+
+    expect(res.status).toBe(400);
+    expect(simulateContractCall).not.toHaveBeenCalled();
+  });
+
   it("returns event ids with pagination metadata from events_created", async () => {
     mockCalls({
       get_organizer_events: () => [0, 2, 5],
