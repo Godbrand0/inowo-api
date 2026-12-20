@@ -116,6 +116,9 @@ export function openIndexerDb(path: string) {
       FROM funds_released WHERE recipient = @address
     ORDER BY ledger DESC, id DESC LIMIT @limit OFFSET @offset
   `);
+  const listPayoutAmountsReceivedStmt = db.prepare(`
+    SELECT amount FROM funds_released WHERE recipient = @address
+  `);
   const listRefundsByAddressStmt = db.prepare(`
     SELECT 'ticket' AS type, event_id AS eventId, amount, ticket_id AS ticketId,
            ledger, ledger_closed_at AS ledgerClosedAt, tx_hash AS txHash, id
@@ -245,6 +248,16 @@ export function openIndexerDb(path: string) {
 
     listPayoutsReceived(address: string, limit: number, offset: number): ActivityRow[] {
       return listPayoutsReceivedStmt.all({ address, limit, offset }) as ActivityRow[];
+    },
+
+    /**
+     * Total payouts received by an address across every event, summed with
+     * BigInt because amounts are TEXT to preserve i128 precision.
+     */
+    sumPayoutsReceived(address: string): string {
+      return (listPayoutAmountsReceivedStmt.all({ address }) as { amount: string }[])
+        .reduce((total, row) => total + BigInt(row.amount), 0n)
+        .toString();
     },
 
     listRefundsByAddress(address: string, limit: number, offset: number): RefundActivityRow[] {

@@ -572,6 +572,38 @@ paths:
         "502": { $ref: "#/components/responses/UpstreamUnavailable" }
         "504": { $ref: "#/components/responses/UpstreamTimeout" }
 
+  /api/addresses/{address}/payouts-received-total:
+    get:
+      tags: [addresses]
+      summary: Total payouts an address has received across every event
+      description: |
+        Sums every `funds_released` event whose recipient is this address,
+        across all events, using BigInt so i128 amounts stay exact. Read from
+        the indexer; returns zero when the address has received nothing yet.
+      operationId: getAddressPayoutsReceivedTotal
+      parameters:
+        - name: address
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/StellarAddress" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [address, total_received]
+                properties:
+                  address: { $ref: "#/components/schemas/StellarAddress" }
+                  total_received: { $ref: "#/components/schemas/Stroops" }
+        "400":
+          description: address is not a valid Stellar public key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
   /api/activity:
     get:
       tags: [activity]
