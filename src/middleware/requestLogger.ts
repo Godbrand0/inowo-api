@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from "express";
+import { logger } from "../lib/logger";
 
 export function requestLogger(
   req: Request,
@@ -19,7 +20,7 @@ export function requestLogger(
   } as Response["writeHead"];
 
   res.on("finish", () => {
-    console.log(
+    logger.info(
       `${req.method} ${req.originalUrl} ${res.statusCode} — ${elapsedMs().toFixed(1)}ms`
     );
   });
