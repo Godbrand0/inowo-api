@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import { createApp } from "./app";
+import { logger } from "./lib/logger";
 
 const REQUIRED_ENV = ["STELLAR_RPC_URL", "INOWO_CONTRACT_ID"];
 const missing = REQUIRED_ENV.filter((k) => !process.env[k]);
@@ -13,5 +14,5 @@ if (missing.length > 0) {
 const PORT = process.env.PORT || 3001;
 
 createApp().listen(PORT, () => {
-  console.log(`Inowo API running on port ${PORT}`);
+  logger.info(`Inowo API running on port ${PORT}`);
 });

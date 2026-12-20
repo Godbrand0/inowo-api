@@ -386,6 +386,43 @@ describe("GET /api/events/:id/budget-lines", () => {
   });
 });
 
+describe("budget-lines and payouts consistency", () => {
+  it("every payout's line_id refers to a real budget line that received it", async () => {
+    const lines = [
+      { recipient: "GVENUE", amount: 400_000_000n, purpose: "Venue hire", released: 25_000_000n },
+      { recipient: "GCATERER", amount: 210_000_000n, purpose: "Catering", released: 0n },
+    ];
+    const payouts = [
+      {
+        recipient: "GVENUE",
+        amount: 25_000_000n,
+        line_id: 0,
+        memo: "Venue hire",
+        timestamp: 1_790_500_000n,
+        receipt_hash: null,
+        receipt_uri: null,
+      },
+    ];
+    mockCalls({
+      budget_line_count: () => 2,
+      get_budget_line: () => lines.shift(),
+      payout_count: () => 1,
+      get_payout: () => payouts.shift(),
+    });
+
+    const linesRes = await request(app).get("/api/events/1/budget-lines");
+    const payoutsRes = await request(app).get("/api/events/1/payouts");
+
+    expect(linesRes.status).toBe(200);
+    expect(payoutsRes.status).toBe(200);
+    const lineIds = new Set(linesRes.body.map((line: { id: number }) => line.id));
+    for (const payout of payoutsRes.body as { line_id: number; amount: string }[]) {
+      expect(lineIds.has(payout.line_id)).toBe(true);
+    }
+    expect(linesRes.body[0].released).toBe(payoutsRes.body[0].amount);
+  });
+});
+
 describe("GET /api/events/:id/balance", () => {
   it("includes the total released from escrow", async () => {
     mockCalls({

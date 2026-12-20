@@ -4,6 +4,11 @@ Read API for [Inowo](https://github.com/inowo-labs/inowo-Contract) — sponsorsh
 
 The smart contract is the source of truth for all funds and records. This API reads contract state over Soroban RPC and serves it as JSON, so clients don't need to talk to the chain directly. It is read-only: all writes are signed by the user's wallet and sent straight to the contract.
 
+## Who is this for
+
+- **API consumers — dashboard and UI builders who want fast reads.** Use this API for event lists, balances, activity feeds, platform stats, and other reads that can tolerate data up to `RPC_CACHE_TTL_MS` behind the chain.
+- **Contract integrators — anyone submitting a transaction or needing absolute real-time data.** Talk to the contract directly with your wallet. Creating events, sponsoring, buying tickets, releasing funds, and claiming refunds all happen on-chain; this API never signs or submits transactions.
+
 ## Getting started
 
 ### Prerequisites
@@ -97,6 +102,7 @@ The full machine-readable reference is an [OpenAPI 3.1](https://www.openapis.org
 | `GET` | `/api/events/:id/tickets/:ticketId` | Single ticket |
 | `GET` | `/api/events/:id/tickets?owner=` | Every ticket that address has ever held for this event — all of them (up to 50), or one page with `?limit=`/`?offset=`; avoids scanning every ticket to find what one wallet holds |
 | `GET` | `/api/addresses/:address/activity` | Everything an address has done — events organized, sponsorships, tickets, payouts received, refunds — each paginated independently with `?limit=`/`?offset=`; read from the [indexer](#indexer), not the chain directly |
+| `GET` | `/api/addresses/:address/payouts-received-total` | Total amount an address has received across all events, summed from the [indexer](#indexer) |
 | `GET` | `/api/addresses/:address/organizer-stats` | An organizer's on-chain track record — events created/ended/cancelled, total raised/released/refunded — read straight from the contract, not the indexer |
 | `GET` | `/api/addresses/:address/organizer-events` | Event IDs an organizer has ever created, oldest first, one page (up to 50) with `?limit=`/`?offset=` |
 | `GET` | `/api/activity` | Platform-wide feed of events created, sponsorships, ticket sales, payouts, and refunds, newest first, paginated with `?limit=`/`?offset=`; read from the [indexer](#indexer), not the chain directly |

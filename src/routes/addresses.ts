@@ -54,6 +54,16 @@ router.get("/:address/activity", async (req: Request, res: Response) => {
   });
 });
 
+router.get("/:address/payouts-received-total", async (req: Request, res: Response) => {
+  const address = validAddress(req, res);
+  if (!address) return;
+
+  res.json({
+    address,
+    total_received: getIndexerDb().sumPayoutsReceived(address),
+  });
+});
+
 // On-chain track record straight from the contract's OrganizerStats, not the
 // indexer's reconstruction — correct even if the indexer db was never seeded
 // or an event predates it. All zeros for an address that has never organized.
