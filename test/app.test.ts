@@ -23,3 +23,13 @@ describe("unrecognised routes", () => {
     expect(res.body).toEqual({ error: "not found" });
   });
 });
+
+describe("GET /docs", () => {
+  it("serves an HTML Swagger UI page, not JSON", async () => {
+    const res = await request(app).get("/docs");
+
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toMatch(/^text\/html/);
+    expect(res.text).toContain("swagger-ui");
+  });
+});
