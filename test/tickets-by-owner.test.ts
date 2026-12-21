@@ -65,6 +65,14 @@ describe("GET /api/events/:id/tickets?owner=", () => {
     expect(simulateContractCall).not.toHaveBeenCalled();
   });
 
+  it("400s for an invalid event id even when the owner is valid", async () => {
+    const res = await request(app).get(`/api/events/abc/tickets?owner=${OWNER}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "event id must be a non-negative integer" });
+    expect(simulateContractCall).not.toHaveBeenCalled();
+  });
+
   it("returns a bare array of ticket ids with their data, with ids attached", async () => {
     mockContract(2);
 

@@ -176,6 +176,15 @@ describe("error responses", () => {
 });
 
 describe("GET /api/events", () => {
+  it("returns an empty array when there are no events", async () => {
+    mockCalls({ event_count: () => 0 });
+
+    const res = await request(app).get("/api/events");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+
   it("lists events with ids and sorts by date", async () => {
     const events = [
       rawEvent({ name: "Later", date_unix: 2_000n }),
@@ -191,6 +200,17 @@ describe("GET /api/events", () => {
     expect(res.status).toBe(200);
     expect(res.body.map((e: { name: string }) => e.name)).toEqual(["Sooner", "Later"]);
     expect(res.body[0]).toMatchObject({ id: 1, status: "Active" });
+  });
+});
+
+describe("GET /api/events/count", () => {
+  it("returns zero when there are no events", async () => {
+    mockCalls({ event_count: () => 0 });
+
+    const res = await request(app).get("/api/events/count");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ count: 0 });
   });
 });
 
@@ -257,6 +277,48 @@ describe("GET /api/events/:id/payouts", () => {
         receipt_uri: null,
       },
     ]);
+  });
+
+  it("returns payouts in ascending id order", async () => {
+    const payouts = [
+      {
+        recipient: "GVENUE",
+        amount: 25_000_000n,
+        line_id: 0,
+        memo: "Venue hire",
+        timestamp: 1_790_500_000n,
+        receipt_hash: null,
+        receipt_uri: null,
+      },
+      {
+        recipient: "GCREW",
+        amount: 15_000_000n,
+        line_id: 1,
+        memo: "AV crew",
+        timestamp: 1_790_500_100n,
+        receipt_hash: null,
+        receipt_uri: null,
+      },
+      {
+        recipient: "GCATERER",
+        amount: 10_000_000n,
+        line_id: 2,
+        memo: "Catering",
+        timestamp: 1_790_500_200n,
+        receipt_hash: null,
+        receipt_uri: null,
+      },
+    ];
+    mockCalls({
+      payout_count: () => 3,
+      get_payout: () => payouts.shift(),
+    });
+
+    const res = await request(app).get("/api/events/1/payouts");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(3);
+    expect(res.body.map((payout: { id: number }) => payout.id)).toEqual([0, 1, 2]);
   });
 
   it("hex-encodes an attached receipt hash and passes through its URI", async () => {
