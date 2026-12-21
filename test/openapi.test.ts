@@ -1,11 +1,19 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { Validator } from "@seriousme/openapi-schema-validator";
-import { describe, expect, it } from "vitest";
+import request from "supertest";
+import { describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
+import { createApp } from "../src/app";
 import { loadOpenApiSpec } from "../src/lib/openapi";
 
+vi.mock("../src/lib/stellar", () => ({
+  simulateContractCall: vi.fn(),
+  rpcCacheStats: () => ({ hits: 0, misses: 0, size: 0, ttlMs: 0 }),
+}));
+
 const ROOT = join(__dirname, "..");
+const app = createApp();
 
 // Meta endpoints that serve the docs themselves, not part of the documented
 // JSON API surface.
@@ -93,5 +101,14 @@ describe("openapi.yaml", () => {
         expect(schema.required, `${name} should list its required fields`).toBeDefined();
       }
     }
+  });
+});
+
+describe("GET /openapi.json", () => {
+  it("serves exactly the parsed openapi.yaml, so the two can't drift in serialization", async () => {
+    const res = await request(app).get("/openapi.json");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(parse(loadOpenApiSpec().yaml));
   });
 });
